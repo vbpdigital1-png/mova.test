@@ -1,0 +1,471 @@
+mova — E-commerce Site Build Plan
+
+
+
+
+  mova — E-commerce Site Build Plan
+    Oct 21, 2026       ·   ​@Ben
+
+
+
+
+  1. Brief for Claude Code
+  Build a single-brand, editorial-style e-commerce site for mova, a soft-pastel activewear
+  label (tagline: made to move), launching with one two-piece set. The site should feel like a
+  calm, premium lookbook that happens to sell, not a template store.
+
+  The launch product (from the reference image):
+
+         The Cami — pastel yellow fitted cami with thin straps, pink ribbed binding at neckline,
+         pink tonal "mova" embroidery at chest.
+         The Short — pastel pink high-rise bike short with wide waistband, twin pastel-yellow
+         side stripes, yellow "mova" embroidery at front left hip.
+         The Set — both pieces bundled at a set price.
+
+  Goals
+
+     1. Product page converts: clear photography, size selection, set-vs-single choice, add to
+        cart in under 3 taps on mobile.
+     2. Brand feels expensive: generous whitespace, serif italic wordmark, muted beige
+        canvas, restrained motion.
+     3. Built to scale from 1 set to a full catalog (colourways, new pieces) without a rebuild.
+
+  In scope: home, shop, product, cart drawer, checkout handoff, about, size guide,
+  FAQ/shipping/returns, contact, legal pages, newsletter signup.
+
+  Out of scope for v1: customer accounts, reviews, wishlists, multi-currency, blog.
+
+  Working rule for Claude Code: follow the phases in section 9 in order, stop at each
+  phase's acceptance check and confirm with Ben before moving on. Keep a HANDOFF.md in
+  the repo root updated at the end of every session (what's done, what's next, open
+  decisions).
+
+
+  2. Brand system
+  Every colour is sampled by eye from the reference image; Claude Code should re-sample
+  from the actual photo file and adjust before locking tokens.
+
+
+
+
+                                                                                             Page 1 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+     Token                    Hex (approx.)   Use
+
+      --canvas                #E6E0D6         Page background (warm beige, as in the photo
+                                              backdrop)
+
+      --paper                 #F2EEE8         Cards, drawer, alternating sections
+
+      --butter                #F1E29C         Pastel yellow — accent fills, badges,
+                                              sale/announcement bar
+
+      --blush                 #EBC3C9         Pastel pink — buttons hover, selected states,
+                                              highlights
+
+      --rose                  #D4A9AF         Wordmark colour, links, focus rings
+
+      --ink                   #3B3431         Body text and primary button fill
+
+      --ink-soft              #7A706A         Secondary text, captions
+
+      --line                  #D6CEC2         Hairline borders and dividers
+
+
+  Contrast rule: pastels are never used for body text. Text sits in --ink / --ink-soft on --
+  canvas or --paper ; the primary CTA is --ink fill with --paper text.
+
+  Typography
+
+         Wordmark and display headings: a soft high-contrast serif italic, lowercase — try
+         Cormorant Garamond Italic or Fraunces Italic (Google Fonts) to echo the "mova"
+         embroidery. Commission or lock a proper logo SVG before launch.
+         UI and body: a clean grotesk, e.g. Instrument Sans or DM Sans, 15–16px base, generous
+         1.6 line-height.
+         Small caps labels (like "PASTEL YELLOW COLOUR" in the image): body font, 11–12px,
+         uppercase, 0.12em letter-spacing.
+
+  Voice: lowercase-friendly, short, warm. "made to move", "soft on skin, steady on the
+  move". No hype words, no exclamation marks.
+
+  Imagery direction: flat-lay product shots on beige (as provided), macro texture crops
+  (embroidery, ribbing, stripe), plus on-body lifestyle shots in natural light. The grid layout
+  of the reference image is itself a good pattern for a product "details" section.
+
+  Pushback: one flat-lay collage is not enough to sell apparel online. Before launch you
+  need, per piece: front, back, side, on-model front and back, and at least two detail crops.
+  Until then, the build uses the crops cut from the reference image as placeholders, tagged
+
+
+
+                                                                                              Page 2 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+   TODO-photo .
+
+
+
+  3. Tech stack and structure
+  Recommended: a headless Next.js storefront on top of Shopify, so payments, inventory,
+  tax and order admin are handled by Shopify while the front end stays fully custom.
+
+
+     Layer                          Choice                              Why
+
+     Framework                      Next.js (App Router) + TypeScript   SSR/ISR product pages, image
+                                                                        optimisation, easy Vercel deploy
+
+     Styling                        Tailwind CSS with the brand         Fast iteration, tokens stay the
+                                    tokens from section 2 as CSS        single source of truth
+                                    variables
+
+     Commerce                       Shopify Storefront API (GraphQL)    Checkout, ZAR, SA payment
+     backend                                                            gateways, order admin out of the
+                                                                        box
+
+     Animation                      Framer Motion (sparingly)           Drawer, image fades, page
+                                                                        transitions
+
+     UI primitives                  Radix UI (Dialog, Select,           Accessible drawer, size picker, FAQ
+                                    Accordion)
+
+     Forms / email                  Shopify customer marketing or       Owned list from day one
+                                    Klaviyo for newsletter
+
+     Hosting                        Vercel                              Preview deploys per branch
+
+     Analytics                      Vercel Analytics + GA4 + Meta       Ad attribution later
+                                    Pixel (consent-gated)
+
+
+  Mock-first rule: build against a local lib/commerce/mock.ts adapter with the same
+  interface as the Shopify adapter, so the whole site works before a store exists. Swap via
+   COMMERCE_PROVIDER=mock|shopify env var.
+
+  Project structure
+
+
+
+
+                                                                                                          Page 3 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+     app/
+       (shop)/page.tsx            home
+       (shop)/shop/page.tsx       collection
+       (shop)/products/[handle]/ product page
+       (shop)/about, size-guide, faq, contact, legal/[slug]
+       api/newsletter/route.ts
+     components/
+       layout/   Header, Footer, AnnouncementBar, CartDrawer
+       product/ Gallery, VariantPicker, SetToggle, AddToCart, DetailsGrid
+       ui/       Button, Badge, Accordion, Swatch, Input
+     lib/
+       commerce/ types.ts, mock.ts, shopify.ts, index.ts
+       cart/     cart-context.tsx
+       seo.ts
+     content/    products.json (mock), pages/*.mdx
+     public/images/mova/   reference image + crops
+     HANDOFF.md
+
+
+
+
+  4. Pages
+  The home page and product page carry the brand; every other page reuses their
+  components.
+
+  Global
+
+         Announcement bar ( --butter ): "free delivery over R[TBD] · easy 30-day returns".
+         Header: wordmark centred, Shop / About left, Search (v2) / Cart count right.
+         Transparent over the home hero, solid --canvas on scroll.
+         Footer: newsletter signup, links (Shipping, Returns, Size guide, FAQ, Contact, Privacy,
+         Terms), Instagram/TikTok, payment icons, "made to move" in the serif italic.
+
+  Home /
+
+     1. Hero: full-bleed lifestyle image (placeholder: the main shorts flat-lay), headline in
+         large serif italic "made to move", one CTA "Shop the set".
+     2. Split feature: cami and short side by side on --paper , each with name, price, "view".
+     3. Details grid: recreate the 4-tile layout of the reference image (embroidery crop,
+        waistband crop, colour swatch card with the small-caps label) — this is the signature
+         section.
+
+
+
+
+                                                                                                Page 4 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+     4. Brand line: one short paragraph on fabric and fit, with three icon-free value points
+        (e.g. four-way stretch · squat-proof · soft-touch finish — confirm claims with Ben
+         before publishing).
+     5. Social proof strip (v2: UGC grid / reviews).
+     6. Newsletter block: "first to move" — 10% off first order (confirm offer).
+
+  Shop /shop — 2-column mobile, 3–4 column desktop grid. Card: image swaps to a second
+  image on hover, name, price, colour dots. With one set, show three cards: The Set
+  (featured, wide), The Cami, The Short.
+
+  Product /products/[handle]
+
+         Left: gallery (vertical thumbs desktop, swipe carousel with dots mobile, tap to zoom).
+         Right (sticky on desktop): name, price, colour swatch with small-caps label, Set / Top
+         only / Short only toggle on the set page, size picker (XS–XL), size guide link (opens
+         drawer), quantity, Add to bag, delivery/returns accordions, fabric & care accordion.
+         Below: details grid, "complete the set" upsell on single-item pages, FAQ snippet.
+         Mobile: sticky bottom Add to bag bar once the main button scrolls out of view.
+
+  Cart — slide-out drawer from the right, not a page. Line items, quantity steppers, free-
+  delivery progress bar, upsell of the missing set piece, Checkout button → Shopify
+  checkout.
+
+  Content pages — About (founder story, why pastels, fabric), Size guide (table in cm +
+  how-to-measure illustration), FAQ (accordion), Shipping & returns, Contact (form +
+  email), Privacy, Terms, Refund policy (required by payment gateways and POPIA).
+
+  404 — wordmark, "this page moved", link to shop.
+
+
+  5. Product data
+  Three products, each with size variants; the set is a separate product whose variant is a
+  top-size × short-size pair, so stock stays honest. Prices are placeholders until Ben
+  confirms.
+
+
+     Handle                         Name      Colour           Sizes         Price (ZAR,
+                                                                             placeholder)
+
+      the-set-butter-               The Set   Butter / Blush   top XS–XL ×   R899
+     blush                                                     short XS–XL
+
+
+
+
+                                                                                             Page 5 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+     Handle                           Name       Colour              Sizes                 Price (ZAR,
+                                                                                           placeholder)
+
+      the-cami-                       The        Butter (pastel      XS–XL                 R449
+     butter                           Cami       yellow)
+
+      the-short-                      The        Blush (pastel       XS–XL                 R499
+     blush                            Short      pink)
+
+
+  Type shape ( lib/commerce/types.ts )
+
+     type Product = {
+        id: string; handle: string; title: string;
+        description: string; descriptionHtml: string;
+        colourName: string; colourHex: string;
+        images: { url: string; alt: string; width: number; height: number }[];
+        options: { name: 'Size' | 'Top size' | 'Short size'; values: string[] }[];
+        variants: { id: string; title: string; price: Money; available: boolean;
+                    selectedOptions: { name: string; value: string }[] }[];
+        details: { fabric: string; care: string[]; fit: string };
+        relatedHandles: string[];   // drives 'complete the set'
+     };
+
+
+  Draft copy for each product (Claude Code to write, Ben to approve): one-line hook, 2–3
+  sentence description, fabric composition, care, fit note (e.g. "true to size; size down for
+  compression"). Fabric composition and performance claims stay as TODO-confirm until
+  Ben provides them.
+
+
+  6. Components and motion
+  Motion stays quiet: fades and short slides of 200–350ms with ease-out, nothing that
+  bounces. Respect prefers-reduced-motion everywhere.
+
+
+     Component                      Behaviour                                Notes
+
+     Button                         Primary: --ink fill; secondary: 1px      Pill radius (999px), 48px min
+                                    --ink outline; hover shifts to --        height
+                                    blush fill with --ink text
+
+
+
+
+                                                                                                             Page 6 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+     Component                      Behaviour                             Notes
+
+     VariantPicker                  Size chips; out-of-stock chips        Set page shows two rows: Top
+                                    crossed out but focusable with        size, Short size
+                                    "notify me" (v2)
+
+     SetToggle                      Segmented control: Set · Top only ·   Updates URL ?option= for
+                                    Short only; switches price and        shareability
+                                    image set without a page load
+
+     Gallery                        Image crossfade on change,            next/image , AVIF/WebP, blur
+                                    pinch/tap zoom, keyboard arrows       placeholders
+
+     DetailsGrid                    Asymmetric 4-tile grid matching       Swatch tile = colour block + small-
+                                    the reference image; tiles fade up    caps label card
+                                    on scroll
+
+     CartDrawer                     Slides from right in 300ms, focus     Opens automatically after Add to
+                                    trapped, Esc closes, overlay click    bag
+                                    closes
+
+     FreeDeliveryBar                Fills with --butter as subtotal       Threshold from config
+                                    approaches threshold
+
+     StickyATC                      Mobile bar appears when main Add      Hides when drawer open
+                                    to bag leaves viewport
+
+     Accordion                      Radix, chevron rotates, height        Delivery, returns, fabric & care,
+                                    animates                              FAQ
+
+     NewsletterForm                 Inline validation, success state      Consent checkbox for POPIA
+                                    replaces form
+
+
+  Design details: 1px --line hairlines instead of shadows; 4–8px image corner radius at
+  most; 8px spacing scale; max content width 1320px; product photos always on --canvas
+  so cutouts blend.
+
+
+  7. Commerce
+  Checkout is Shopify-hosted in v1: the custom site builds the cart via the Storefront API
+  and redirects to checkoutUrl . Don't build a custom checkout.
+
+         Currency: ZAR only, prices shown VAT-inclusive ("R899").
+
+
+
+
+                                                                                                              Page 7 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+         Payments: a South African gateway connected in Shopify (PayFast or Yoco are the
+         usual options) — Ben to confirm which he can open an account for; verify current
+         Shopify support before setup.
+         Shipping: courier delivery nationwide plus pickup-point option (e.g. Pargo / PUDO
+         lockers) — rates and free-delivery threshold set in Shopify, threshold mirrored in site
+         config.
+         Cart: stored in a Shopify cart ID cookie so it survives reloads; cart context in React
+         with optimistic updates.
+         Discounts: newsletter welcome code applied at Shopify checkout.
+         Legal: POPIA-compliant privacy policy and cookie consent, refund policy, terms,
+         business contact details in footer (required by most gateways).
+
+  Pushback on the business side: if Ben is under 18, Shopify, payment gateways and courier
+  accounts will likely need to be opened in a parent's or a registered company's name. Sort
+  this before Phase 4, not on launch day.
+
+
+  8. SEO, performance, accessibility
+  Targets are Lighthouse 90+ on mobile for all four categories on the home and product
+  pages.
+
+         SEO: per-page generateMetadata , Product JSON-LD (price, availability, brand),
+         Organization JSON-LD, sitemap.xml, robots.txt, OG images generated with the
+         wordmark on --canvas , descriptive alt text for every product image.
+         Performance: LCP < 2.5s on 4G, CLS < 0.1; hero image priority , fonts via next/font
+         with display: swap , no client JS on content pages beyond the cart, ISR revalidate
+         product pages every 10 minutes.
+         Accessibility: WCAG 2.2 AA; visible --rose focus rings; drawer and size guide trap
+         focus; colour names in text, never colour alone; minimum 44px tap targets; test with
+         keyboard and VoiceOver.
+
+
+  9. Build phases
+  Six phases, each ending in a check Ben signs off before the next starts.
+
+
+
+
+                                                                                             Page 8 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+     Phase                          Build                                  Acceptance check
+
+     1. Foundation                  Next.js + TS + Tailwind scaffold,      Style page at /styleguide
+                                    brand tokens, fonts,                   shows all tokens and
+                                    Button/Input/Badge, Header, Footer,    components in their states
+                                    AnnouncementBar, HANDOFF.md
+
+     2. Mock                        types.ts , mock.ts with the 3          Can add/remove items and see
+     commerce                       products, cart context, CartDrawer     totals with no backend
+
+     3. Core pages                  Home (all 6 sections), Shop, Product   Full browse → add → drawer flow
+                                    page with SetToggle, VariantPicker,    works on a 375px phone and
+                                    Gallery, DetailsGrid, StickyATC        desktop
+
+     4. Shopify                     Create store, products, ZAR,           Real test order completes end to
+                                    gateway, shipping; shopify.ts          end in Shopify test mode
+                                    adapter; checkout redirect
+
+     5. Content and                 About, size guide, FAQ,                No TODO-photo / TODO-confirm
+     polish                         shipping/returns, legal, 404,          left in the build
+                                    newsletter, motion pass, real photos
+                                    swapped in
+
+     6. Launch                      SEO/JSON-LD, analytics + consent,      Lighthouse 90+ mobile; checklist
+                                    Lighthouse and a11y audit, domain,     in HANDOFF.md all ticked
+                                    Vercel production
+
+
+  Open questions for Ben
+
+         Final prices and the free-delivery threshold
+         Size range and measurements (cm) per size
+         Fabric composition and any performance claims (squat-proof, sweat-wicking)
+         Payment gateway and which name/entity the accounts sit under
+         Domain (e.g. mova.co.za) — and a trademark check, since "mova" is a common brand
+         name
+         Photoshoot date for on-model and detail shots
+         Welcome discount for newsletter signups: yes/no, how much
+
+  First prompt to give Claude Code: "Read mova-plan.md (this doc, exported as
+  Markdown) and start Phase 1 only. Save the reference image to public/images/mova/ ,
+  sample exact hex values from it, show me the /styleguide page, then stop and update
+
+
+
+                                                                                                        Page 9 of 10
+mova — E-commerce Site Build Plan
+
+
+
+
+   HANDOFF.md ."
+
+
+
+
+                                    Page 10 of 10
+
