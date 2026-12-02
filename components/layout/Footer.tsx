@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 export function Footer() {
   const year = new Date().getFullYear();
   return (
-    <footer className="mt-24 border-t border-line bg-paper text-ink">
+    <footer className="border-t border-line bg-paper text-ink">
       <div className="site-container grid gap-12 py-16 md:grid-cols-12 md:gap-8">
         <section aria-labelledby="footer-newsletter" className="md:col-span-5">
           <h2 id="footer-newsletter" className="display text-[2rem]">

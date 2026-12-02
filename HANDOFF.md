@@ -2,37 +2,57 @@
 
 The full build plan is in `docs/mova-plan.pdf`, with a text export at `docs/mova-plan.txt`. Work follows the phases in section 9, one at a time, and stops at each acceptance check for Ben's sign-off.
 
-## Status: Phase 1 (Foundation) is built and waiting for sign-off
+## Status
 
-**Acceptance check:** `/styleguide` shows every token and component in its states.
+Phase 1 is done. On Ben's request (2026-12-02), the storefront was rebuilt with a lookbook-retail layout (multi-panel hero, product rails, shop by colour, editorial splits) and four new colourways. This pulled most of Phases 2 and 3 forward. **Waiting for Ben's review.**
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000/styleguide
+npm run dev        # http://localhost:3000
 npm run build      # production build (lint and type-check included)
 ```
 
-### Done (session 1, 2026-11-15)
+### Session 2 (2026-12-02): layout redesign and new products
 
-- Scaffolded Next.js 15 (App Router) with TypeScript, Tailwind CSS v4 and ESLint.
-- **Brand tokens** are CSS variables in `app/globals.css`, exposed to Tailwind as `bg-canvas`, `text-ink` and so on. They're the single source of truth.
-- **Fonts** load through `next/font` with `display: swap` (`lib/fonts.ts`):
-  - Fraunces italic (SOFT axis 100) for the wordmark and display text.
-  - Instrument Sans for UI and body text.
-- **UI primitives** in `components/ui/`:
-  - `Button` and `ButtonLink`: primary, secondary and ghost variants, md and sm sizes, full width, and hover/focus/disabled states. Pill shape, 48px tall.
-  - `Input`: label, hint and error states, with `aria-describedby` wired up.
-  - `Badge`: butter, blush, outline and ink tones.
-  - `Wordmark`: typeset placeholder.
-- **Layout components** in `components/layout/`:
-  - `AnnouncementBar`
-  - `Header`: wordmark centred, shop/about on the left, bag count on the right. It can be transparent over a hero and turns solid canvas on scroll.
-  - `Footer`: newsletter placeholder, help links, socials, payment marks and the "made to move" line.
-- **Site config** in `lib/site-config.ts` holds the nav, the free-delivery threshold, the returns window, socials and payment marks.
-- **Routes:** `(shop)` route group with a skip link and a placeholder home page at `/`, plus `/styleguide` (noindex).
-- **Images:** the reference collage is saved to `public/images/mova/reference.png`, with five placeholder crops cut from it. See `public/images/mova/README.md`.
-- **Global behaviour:** focus rings are visible everywhere, `prefers-reduced-motion` is respected, and tap targets are at least 44px.
-- **Checks:** at 375px and 1440px there's no horizontal scroll, and lint and build pass.
+- **Layout inspiration:** setactive.co, which couldn't be fetched from the build environment, so the layout follows the general retail pattern rather than their page. Only structure was borrowed: mova's tokens, fonts and voice are unchanged.
+- **Catalogue:** 5 colourways × (set, top, bottom) = 15 products, in `lib/commerce/mock.ts`:
+  - red dot, chocolate stripe, burgundy plaid and noir dot are new.
+  - butter & blush is the original set.
+  - Sets have separate top and bottom sizes, priced below the two pieces combined.
+- **Images** are in `public/images/products/<colourway>/`, cropped from Ben's collages (TODO-photo). The top, bottom and set shots are the flat-lays split and padded to 4:5. There are also neckline, waistband, detail, swatch and card crops.
+- **Commerce:** `lib/commerce/{types,mock,index}.ts` provides a mock adapter behind `COMMERCE_PROVIDER`. `lib/format.ts` formats prices as `R849`.
+- **Cart:** `lib/cart/cart-context.tsx` persists to localStorage. `CartDrawer` (Radix Dialog) includes a free-delivery progress bar, steppers, and a "complete the set" upsell. Checkout is disabled until Phase 4.
+- **Header:** desktop nav (new colours, sets, tops, bottoms, shop all, about, bag). On mobile, the menu drawer includes shop by colour.
+- **Home** sections, in order:
+  1. Multi-panel hero
+  2. New colours rail
+  3. Shop by colour
+  4. Plaid editorial
+  5. Sets rail
+  6. Dots editorial
+  7. Shop by piece
+  8. Details grid
+  9. Brand line
+- **Shop:** piece and colour filter chips through URL params (`?kind=`, `?colour=`, `?new=1`), with a sticky filter bar and a 2/3/4-column grid with hover image swap.
+- **Product page:**
+  - Desktop: stacked two-column gallery. Mobile: swipe gallery with dots.
+  - Colour swatches link across colourways.
+  - A "shop as" toggle switches between set, top only and bottom only.
+  - Size pickers (two for sets), with an error message if you add to bag without choosing.
+  - Accordions, and a sticky add-to-bag bar on mobile.
+  - Rails for "complete the set" and "in other colours".
+  - Product JSON-LD, and pages revalidate every 10 minutes.
+- **Placeholder pages:** about, size guide, FAQ, contact, legal pages (shipping, returns, privacy, terms, refunds), and a 404.
+- **Tested** with Playwright at 375px and 1440px: browse → error without sizes → add → drawer → quantity → upsell. No horizontal scroll and no console errors.
+- **Free-delivery threshold** is set to R1 000 as a placeholder (TODO-confirm).
+
+### Session 1 (2026-11-15): Phase 1 foundation
+
+- Next.js 15, TypeScript, Tailwind v4.
+- Brand tokens in `app/globals.css`. `site-container` and `rail-gutter` are `@utility` classes, so responsive variants work.
+- Fraunces italic and Instrument Sans fonts.
+- Button, Input, Badge, Wordmark, AnnouncementBar, Header and Footer components.
+- The `/styleguide` page.
 
 ### Colour sampling
 
@@ -50,18 +70,14 @@ Colours were sampled from the reference photo as the median of flat regions, the
 | `--ink-soft` | #7A706A | n/a | **#635953** | Plan value was 4.35:1 on canvas (fails AA); darkened to 4.9:1 |
 | `--line` | #D6CEC2 | #E0D9CC | **#D3CABD** | Darkened so hairlines stay visible on canvas |
 
-## Next: Phase 2 (Mock commerce)
+## Next
 
-Starts only after Ben signs off Phase 1.
-
-- `lib/commerce/types.ts`, using the Product shape from plan section 5.
-- `lib/commerce/mock.ts` with the three products. The Set's variants pair a top size with a short size.
-- `lib/commerce/index.ts` switches between providers via `COMMERCE_PROVIDER=mock|shopify`.
-- `lib/cart/cart-context.tsx` with optimistic updates and the cart ID persisted.
-- `CartDrawer` (Radix Dialog, slides in from the right over 300ms, traps focus, closes on Esc or an overlay click) and `FreeDeliveryBar`. Wire the Header bag button to it.
-- **Acceptance check:** items can be added and removed, with correct totals, and no backend.
+- Ben reviews the redesign. Then Phase 4: create the Shopify store and products (15 products, matching the mock handles), write `lib/commerce/shopify.ts`, and redirect to checkout.
+- Real photography: on-model shots, plus front, back and side for each piece.
 
 ## Decisions for Ben
+
+0. **New product names and prices** are placeholders: dot trim bra, dot band short, stripe trim bra, stripe band short, rib scoop bra, plaid legging, dot cami bra and fold band short. Bras are R449, shorts R499, the legging R599, and sets R849–R949. Is the burgundy bottom a full-length legging? The photos crop it.
 
 1. **Wordmark tone.** The embroidery rose (`--rose`) is too pale to read at header size, so the header uses `--rose-deep`. Large decorative uses keep `--rose`. Is that OK?
 2. **Links.** The plan says links are rose, but rose text fails contrast. Links are ink text with a `--rose-deep` underline instead.

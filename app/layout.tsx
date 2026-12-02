@@ -3,6 +3,7 @@ import { fontBody, fontDisplay } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: "mova — made to move", template: "%s · mova" },
   description: "Soft pastel activewear. made to move.",
 };
